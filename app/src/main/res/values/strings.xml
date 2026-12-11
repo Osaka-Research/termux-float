@@ -8,8 +8,13 @@
 
 <resources>
     <string name="app_name">&TERMUX_FLOAT_APP_NAME;</string>
-	<string name="initial_instruction_toast">Long press on window to move or resize\n\nDouble tap and drag finger up or down to change font size</string>
+	<string name="initial_instruction_toast">Long press on terminal to copy or paste\n\nDrag top bar or long press minimized bubble to move\nLong press top bar to pinch-resize</string>
 	<string name="after_long_press">Drag to position and pinch to resize</string>
+
+    <string name="copy_text">Copy</string>
+    <string name="paste_text">Paste</string>
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="clipboard_empty">Clipboard is empty</string>
 
     <string name="draw_overlay_permission_explanation">This app requires permission to draw overlays.</string>
     <string name="grant_permission">Grant permission</string>

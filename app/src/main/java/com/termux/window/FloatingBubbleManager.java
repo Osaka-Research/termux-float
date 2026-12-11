@@ -59,6 +59,7 @@ public class FloatingBubbleManager {
         layoutParams.height = BUBBLE_SIZE_PX;
 
         TerminalView terminalView = getTerminalView();
+        terminalView.stopTextSelectionMode();
         final int strokeWidth = (int) terminalView.getResources().getDimension(R.dimen.bubble_outline_stroke_width);
         terminalView.setOutlineProvider(new ViewOutlineProvider() {
             @SuppressWarnings("SuspiciousNameCombination")
@@ -71,13 +72,14 @@ public class FloatingBubbleManager {
         terminalView.setClipToOutline(true);
 
         TermuxFloatView termuxFloatView = getTermuxFloatView();
+        termuxFloatView.updateCopyMode(false);
         termuxFloatView.setBackgroundResource(R.drawable.round_button_with_outline);
         termuxFloatView.setClipToOutline(true);
         termuxFloatView.hideTouchKeyboard();
         termuxFloatView.changeFocus(false);
 
-        ViewGroup windowControls = termuxFloatView.findViewById(R.id.window_controls);
-        windowControls.setVisibility(View.GONE);
+        ViewGroup topBar = termuxFloatView.findViewById(R.id.top_bar);
+        topBar.setVisibility(View.GONE);
 
         getWindowManager().updateViewLayout(termuxFloatView, layoutParams);
         mIsMinimized = true;
@@ -99,8 +101,8 @@ public class FloatingBubbleManager {
         termuxFloatView.setBackground(mOriginalFloatViewBackground);
         termuxFloatView.setClipToOutline(false);
 
-        ViewGroup windowControls = termuxFloatView.findViewById(R.id.window_controls);
-        windowControls.setVisibility(View.VISIBLE);
+        ViewGroup topBar = termuxFloatView.findViewById(R.id.top_bar);
+        topBar.setVisibility(View.VISIBLE);
 
         getWindowManager().updateViewLayout(termuxFloatView, layoutParams);
         mIsMinimized = false;

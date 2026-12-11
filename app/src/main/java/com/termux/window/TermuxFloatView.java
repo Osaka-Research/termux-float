@@ -6,12 +6,16 @@ import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.graphics.Point;
 import android.os.Build;
+import android.text.TextUtils;
 import android.util.AttributeSet;
+import android.view.Display;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.ScaleGestureDetector.OnScaleGestureListener;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.Button;
@@ -39,7 +43,9 @@ public class TermuxFloatView extends LinearLayout {
     WindowManager mWindowManager;
 
     private TerminalView mTerminalView;
+    ViewGroup mTopBar;
     ViewGroup mWindowControls;
+    ViewGroup mSelectionControls;
     FloatingBubbleManager mFloatingBubbleManager;
 
     /**
@@ -71,10 +77,19 @@ public class TermuxFloatView extends LinearLayout {
     float initialTouchY;
 
     boolean isInLongPressState;
+    private boolean mIsDraggingTitleBar;
+    private int mTouchSlop;
 
     final int[] location = new int[2];
 
-    final int[] windowControlsLocation = new int[2];
+    final int[] topBarLocation = new int[2];
+
+    private final Runnable mTitleBarLongPressRunnable = () -> {
+        if (!mIsDraggingTitleBar && !isInLongPressState && mFloatingBubbleManager != null && !mFloatingBubbleManager.isMinimized()) {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+            startLongPressMoveResize(initialTouchX, initialTouchY);
+        }
+    };
 
     private static final String LOG_TAG = "TermuxFloatView";
 
@@ -145,25 +160,140 @@ public class TermuxFloatView extends LinearLayout {
         initWindowControls();
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private void initWindowControls() {
+        mTopBar = findViewById(R.id.top_bar);
         mWindowControls = findViewById(R.id.window_controls);
-        mWindowControls.setOnClickListener(v -> changeFocus(true));
+        mSelectionControls = findViewById(R.id.selection_controls);
+        mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+
+        mWindowControls.setOnTouchListener((v, event) -> {
+            switch (event.getAction()) {
+                case MotionEvent.ACTION_DOWN:
+                    updateDisplaySize();
+                    getLocationOnScreen(location);
+                    initialX = location[0];
+                    initialY = location[1];
+                    initialTouchX = event.getRawX();
+                    initialTouchY = event.getRawY();
+                    mIsDraggingTitleBar = false;
+                    postDelayed(mTitleBarLongPressRunnable, ViewConfiguration.getLongPressTimeout());
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (isInLongPressState) return false;
+                    float dx = event.getRawX() - initialTouchX;
+                    float dy = event.getRawY() - initialTouchY;
+                    if (!mIsDraggingTitleBar && (Math.abs(dx) > mTouchSlop || Math.abs(dy) > mTouchSlop)) {
+                        removeCallbacks(mTitleBarLongPressRunnable);
+                        mIsDraggingTitleBar = true;
+                        setAlpha(ALPHA_MOVING);
+                    }
+                    if (mIsDraggingTitleBar) {
+                        moveWindowTo(initialX + (int) dx, initialY + (int) dy);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    removeCallbacks(mTitleBarLongPressRunnable);
+                    if (mIsDraggingTitleBar) {
+                        mIsDraggingTitleBar = false;
+                        setAlpha(withFocus ? ALPHA_FOCUS : ALPHA_NOT_FOCUS);
+                    } else if (!isInLongPressState) {
+                        changeFocus(true);
+                    }
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    removeCallbacks(mTitleBarLongPressRunnable);
+                    if (mIsDraggingTitleBar) {
+                        mIsDraggingTitleBar = false;
+                        if (!isInLongPressState) {
+                            setAlpha(withFocus ? ALPHA_FOCUS : ALPHA_NOT_FOCUS);
+                        }
+                    }
+                    return true;
+            }
+            return false;
+        });
 
         Button minimizeButton = findViewById(R.id.minimize_button);
         minimizeButton.setOnClickListener(v -> mFloatingBubbleManager.toggleBubble());
 
         Button exitButton = findViewById(R.id.exit_button);
         exitButton.setOnClickListener(v -> exit());
+
+        View copyButton = findViewById(R.id.copy_button);
+        copyButton.setOnClickListener(v -> copySelectedText());
+
+        View pasteButton = findViewById(R.id.paste_button);
+        pasteButton.setOnClickListener(v -> pasteFromClipboard());
+
+        Button cancelSelectionButton = findViewById(R.id.cancel_selection_button);
+        cancelSelectionButton.setOnClickListener(v -> mTerminalView.stopTextSelectionMode());
+    }
+
+    private void copySelectedText() {
+        if (mTerminalView == null) return;
+
+        String selectedText = mTerminalView.getSelectedText();
+        if (!TextUtils.isEmpty(selectedText) && mTerminalView.mTermSession != null) {
+            mTerminalView.mTermSession.onCopyTextToClipboard(selectedText);
+            Logger.showToast(getContext(), getContext().getString(R.string.copied_to_clipboard), false);
+        }
+        mTerminalView.stopTextSelectionMode();
+    }
+
+    private void pasteFromClipboard() {
+        if (mTerminalView == null) return;
+
+        mTerminalView.stopTextSelectionMode();
+        if (mTerminalView.mTermSession != null) {
+            mTerminalView.mTermSession.onPasteTextFromClipboard();
+        }
+    }
+
+    void updateCopyMode(boolean copyMode) {
+        if (mWindowControls == null || mSelectionControls == null) return;
+
+        mWindowControls.setVisibility(copyMode ? View.GONE : View.VISIBLE);
+        mSelectionControls.setVisibility(copyMode ? View.VISIBLE : View.GONE);
+    }
+
+    private void updateDisplaySize() {
+        Display display = getDisplay();
+        if (display != null) {
+            Point displaySize = new Point();
+            display.getSize(displaySize);
+            DISPLAY_WIDTH = displaySize.x;
+            DISPLAY_HEIGHT = displaySize.y;
+        }
+    }
+
+    private void moveWindowTo(int newX, int newY) {
+        layoutParams.x = Math.min(Math.max(0, DISPLAY_WIDTH - layoutParams.width), Math.max(0, newX));
+        layoutParams.y = Math.min(Math.max(0, DISPLAY_HEIGHT - layoutParams.height), Math.max(0, newY));
+        if (getWindowToken() != null) {
+            mWindowManager.updateViewLayout(TermuxFloatView.this, layoutParams);
+        }
+        if (mPreferences != null) {
+            mPreferences.setWindowX(layoutParams.x);
+            mPreferences.setWindowY(layoutParams.y);
+        }
+    }
+
+    void startLongPressMoveResize(float rawX, float rawY) {
+        updateDisplaySize();
+        updateLongPressMode(true);
+        getLocationOnScreen(location);
+        initialX = location[0];
+        initialY = location[1];
+        initialTouchX = rawX;
+        initialTouchY = rawY;
     }
 
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
 
-        Point displaySize = new Point();
-        getDisplay().getSize(displaySize);
-        DISPLAY_WIDTH = displaySize.x;
-        DISPLAY_HEIGHT = displaySize.y;
+        updateDisplaySize();
 
         if (mTermuxFloatSessionClient != null)
             mTermuxFloatSessionClient.onAttachedToWindow();
@@ -210,7 +340,12 @@ public class TermuxFloatView extends LinearLayout {
      */
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {
-        if (isInLongPressState) return true;
+        if (isInLongPressState) {
+            if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                updateLongPressMode(false);
+            }
+            return true;
+        }
 
         getLocationOnScreen(location);
         int x = location[0];
@@ -218,8 +353,8 @@ public class TermuxFloatView extends LinearLayout {
         float touchX = event.getRawX();
         float touchY = event.getRawY();
 
-        if (didClickInsideWindowControls(touchX, touchY)) {
-            // avoid unintended focus event if we are tapping on our window controls
+        if (didClickInsideTopBar(touchX, touchY)) {
+            // avoid unintended focus event if we are tapping on our top bar controls
             // so that keyboard doesn't possibly show briefly
             return false;
         }
@@ -228,28 +363,37 @@ public class TermuxFloatView extends LinearLayout {
 
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
-                if (!clickedInside) changeFocus(false);
+                if (!clickedInside) {
+                    if (mTerminalView != null && mTerminalView.isSelectingText()) {
+                        mTerminalView.stopTextSelectionMode();
+                    }
+                    changeFocus(false);
+                }
                 break;
             case MotionEvent.ACTION_UP:
                 if (clickedInside) {
-                    changeFocus(true);
-                    showTouchKeyboard();
+                    if (mTerminalView != null && mTerminalView.isSelectingText()) {
+                        changeFocus(true, false);
+                    } else {
+                        changeFocus(true);
+                        showTouchKeyboard();
+                    }
                 }
                 break;
         }
         return false;
     }
 
-    private boolean didClickInsideWindowControls(float touchX, float touchY) {
-        if (mWindowControls.getVisibility() == View.GONE) {
+    private boolean didClickInsideTopBar(float touchX, float touchY) {
+        if (mTopBar == null || mTopBar.getVisibility() == View.GONE) {
             return false;
         }
-        mWindowControls.getLocationOnScreen(windowControlsLocation);
-        int controlsX = windowControlsLocation[0];
-        int controlsY = windowControlsLocation[1];
+        mTopBar.getLocationOnScreen(topBarLocation);
+        int controlsX = topBarLocation[0];
+        int controlsY = topBarLocation[1];
 
-        return (touchX >= controlsX && touchX <= controlsX + mWindowControls.getWidth()) &&
-                (touchY >= controlsY && touchY <= controlsY + mWindowControls.getHeight());
+        return (touchX >= controlsX && touchX <= controlsX + mTopBar.getWidth()) &&
+                (touchY >= controlsY && touchY <= controlsY + mTopBar.getHeight());
     }
 
     void showTouchKeyboard() {
@@ -280,15 +424,10 @@ public class TermuxFloatView extends LinearLayout {
             if (mScaleDetector.isInProgress()) return true;
             switch (event.getAction()) {
                 case MotionEvent.ACTION_MOVE:
-                    layoutParams.x = Math.min(DISPLAY_WIDTH - layoutParams.width, Math.max(0, initialX + (int) (event.getRawX() - initialTouchX)));
-                    layoutParams.y = Math.min(DISPLAY_HEIGHT - layoutParams.height, Math.max(0, initialY + (int) (event.getRawY() - initialTouchY)));
-                    mWindowManager.updateViewLayout(TermuxFloatView.this, layoutParams);
-                    if (mPreferences != null) {
-                        mPreferences.setWindowX(layoutParams.x);
-                        mPreferences.setWindowY(layoutParams.y);
-                    }
+                    moveWindowTo(initialX + (int) (event.getRawX() - initialTouchX), initialY + (int) (event.getRawY() - initialTouchY));
                     break;
                 case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
                     updateLongPressMode(false);
                     break;
             }
@@ -301,11 +440,15 @@ public class TermuxFloatView extends LinearLayout {
      * Visually indicate focus and show the soft input as needed.
      */
     void changeFocus(boolean newFocus) {
-        if (newFocus && mFloatingBubbleManager.isMinimized()) {
+        changeFocus(newFocus, true);
+    }
+
+    void changeFocus(boolean newFocus, boolean showKeyboard) {
+        if (newFocus && mFloatingBubbleManager != null && mFloatingBubbleManager.isMinimized()) {
             mFloatingBubbleManager.displayAsFloatingWindow();
         }
         if (newFocus == withFocus) {
-            if (newFocus) showTouchKeyboard();
+            if (newFocus && showKeyboard) showTouchKeyboard();
             return;
         }
         withFocus = newFocus;
@@ -316,6 +459,7 @@ public class TermuxFloatView extends LinearLayout {
     }
 
     public void closeFloatingWindow() {
+        removeCallbacks(mTitleBarLongPressRunnable);
         if (getWindowToken() != null)
             mWindowManager.removeView(this);
 

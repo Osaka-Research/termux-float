@@ -82,20 +82,32 @@ public class TermuxFloatSessionClient extends TermuxTerminalSessionClientBase {
 
     @Override
     public void onCopyTextToClipboard(TerminalSession pastingSession, String text) {
+        if (TextUtils.isEmpty(text)) return;
+
         ClipboardManager clipboard = (ClipboardManager) mService.getSystemService(Context.CLIPBOARD_SERVICE);
-        clipboard.setPrimaryClip(new ClipData(null, new String[]{"text/plain"}, new ClipData.Item(text)));
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(new ClipData(null, new String[]{"text/plain"}, new ClipData.Item(text)));
+        }
     }
 
     @Override
     public void onPasteTextFromClipboard(TerminalSession session) {
         if (!mView.isVisible()) return;
+        if (mView.getTerminalView() == null || mView.getTerminalView().mEmulator == null) return;
 
         ClipboardManager clipboard = (ClipboardManager) mService.getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+
         ClipData clipData = clipboard.getPrimaryClip();
-        if (clipData != null) {
+        if (clipData != null && clipData.getItemCount() > 0) {
             CharSequence paste = clipData.getItemAt(0).coerceToText(mService);
-            if (!TextUtils.isEmpty(paste)) mView.getTerminalView().mEmulator.paste(paste.toString());
+            if (!TextUtils.isEmpty(paste)) {
+                mView.getTerminalView().mEmulator.paste(paste.toString());
+                return;
+            }
         }
+
+        Logger.showToast(mService, mService.getString(R.string.clipboard_empty), false);
     }
 
     @Override

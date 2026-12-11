@@ -61,13 +61,14 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
 
     @Override
     public boolean onLongPress(MotionEvent event) {
-        mView.updateLongPressMode(true);
-        mView.getLocationOnScreen(mView.location);
-        mView.initialX = mView.location[0];
-        mView.initialY = mView.location[1];
-        mView.initialTouchX = event.getRawX();
-        mView.initialTouchY = event.getRawY();
-        return true;
+        if (mView.mFloatingBubbleManager != null && mView.mFloatingBubbleManager.isMinimized()) {
+            mView.startLongPressMoveResize(event.getRawX(), event.getRawY());
+            return true;
+        }
+
+        // Ensure the floating window has focus so text selection and clipboard access work.
+        mView.changeFocus(true, false);
+        return false;
     }
 
     @Override
@@ -87,7 +88,7 @@ public class TermuxFloatViewClient extends TermuxTerminalViewClientBase {
 
     @Override
     public void copyModeChanged(boolean copyMode) {
-
+        mView.updateCopyMode(copyMode);
     }
 
     @Override

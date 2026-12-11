@@ -7,34 +7,89 @@
     android:orientation="vertical"
     android:padding="1px" >
 
-    <LinearLayout
-        android:id="@+id/window_controls"
+    <FrameLayout
+        android:id="@+id/top_bar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="32dp"
         android:background="#ff333333">
-        <Button
-            android:id="@+id/minimize_button"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:background="@drawable/ic_minimize_icon"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp" />
-        <Space
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-        <Button
-            android:id="@+id/exit_button"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:background="@drawable/ic_exit_icon"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="4dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"/>
-    </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/window_controls"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <Button
+                android:id="@+id/minimize_button"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/ic_minimize_icon"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp" />
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+            <Button
+                android:id="@+id/exit_button"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/ic_exit_icon"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"/>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/selection_controls"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+            <TextView
+                android:id="@+id/copy_button"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/copy_text"
+                android:textColor="#ffffffff"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <View
+                android:layout_width="1dp"
+                android:layout_height="16dp"
+                android:background="#55ffffff" />
+            <TextView
+                android:id="@+id/paste_button"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="?android:attr/selectableItemBackground"
+                android:clickable="true"
+                android:gravity="center"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:text="@string/paste_text"
+                android:textColor="#ffffffff"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+            <Button
+                android:id="@+id/cancel_selection_button"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@drawable/ic_exit_icon"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp" />
+        </LinearLayout>
+
+    </FrameLayout>
 
     <com.termux.view.TerminalView
         android:id="@+id/terminal_view"
