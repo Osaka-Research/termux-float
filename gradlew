@@ -84,6 +84,14 @@ CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
 
 
 # Determine the Java command to use to start the JVM.
+# Gradle 8.9 supports up to Java 22; prefer Java 17/21 when available (e.g. GitHub Actions ubuntu-latest).
+if [ -n "$JAVA_HOME_17_X64" ] && [ -x "$JAVA_HOME_17_X64/bin/java" ] ; then
+    JAVA_HOME="$JAVA_HOME_17_X64"
+    export JAVA_HOME
+elif [ -n "$JAVA_HOME_21_X64" ] && [ -x "$JAVA_HOME_21_X64/bin/java" ] ; then
+    JAVA_HOME="$JAVA_HOME_21_X64"
+    export JAVA_HOME
+fi
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
         # IBM's JDK on AIX uses strange locations for the executables
