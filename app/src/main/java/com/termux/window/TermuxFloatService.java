@@ -147,7 +147,10 @@ public class TermuxFloatService extends Service {
     private Notification buildNotification() {
         final Resources res = getResources();
 
-        final String notificationText = res.getString(mVisibleWindow ? R.string.notification_message_visible : R.string.notification_message_hidden);
+        final String baseText = res.getString(mVisibleWindow ? R.string.notification_message_visible : R.string.notification_message_hidden);
+        final String notificationText = (mFloatingWindow != null && mFloatingWindow.isVoiceActive())
+                ? res.getString(R.string.notification_voice_prefix, baseText)
+                : baseText;
 
         final String intentAction = mVisibleWindow ? TERMUX_FLOAT_SERVICE.ACTION_HIDE : TERMUX_FLOAT_SERVICE.ACTION_SHOW;
         Intent notificationIntent = new Intent(this, TermuxFloatService.class).setAction(intentAction);
@@ -227,7 +230,35 @@ public class TermuxFloatService extends Service {
     private void setVisible(boolean newVisibility) {
         mVisibleWindow = newVisibility;
         mFloatingWindow.setVisibility(newVisibility ? View.VISIBLE : View.GONE);
-        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(TermuxConstants.TERMUX_FLOAT_APP_NOTIFICATION_ID, buildNotification());
+        updateNotification();
+    }
+
+    private void updateNotification() {
+        Notification notification = buildNotification();
+        if (notification != null) {
+            ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE))
+                    .notify(TermuxConstants.TERMUX_FLOAT_APP_NOTIFICATION_ID, notification);
+        }
+    }
+
+    public static void refreshNotification() {
+        TermuxFloatService svc = sInstance;
+        if (svc == null) return;
+        sMainHandler.post(() -> {
+            if (sInstance == svc) {
+                svc.updateNotification();
+            }
+        });
+    }
+
+    public static void onVoicePermissionResult(boolean granted) {
+        TermuxFloatService svc = sInstance;
+        if (svc == null || svc.mFloatingWindow == null) return;
+        sMainHandler.post(() -> {
+            if (svc.mFloatingWindow != null) {
+                svc.mFloatingWindow.onVoicePermissionResult(granted);
+            }
+        });
     }
 
     public static boolean isFloatCurrentlyVisible() {

@@ -48,6 +48,7 @@ public class TermuxFloatView extends LinearLayout {
     ViewGroup mSelectionControls;
     FloatingBubbleManager mFloatingBubbleManager;
     TopBarMacroController mMacroController;
+    TopBarVoiceController mVoiceController;
 
     /**
      *  The {@link TerminalViewClient} interface implementation to allow for communication between
@@ -86,6 +87,8 @@ public class TermuxFloatView extends LinearLayout {
     final int[] topBarLocation = new int[2];
 
     final int[] macroSettingsLocation = new int[2];
+
+    final int[] voiceUiLocation = new int[2];
 
     private final Runnable mTitleBarLongPressRunnable = () -> {
         if (!mIsDraggingTitleBar && !isInLongPressState && mFloatingBubbleManager != null && !mFloatingBubbleManager.isMinimized()) {
@@ -234,6 +237,9 @@ public class TermuxFloatView extends LinearLayout {
 
         mMacroController = new TopBarMacroController(this);
         mMacroController.bindViews(this);
+
+        mVoiceController = new TopBarVoiceController(this);
+        mVoiceController.bindViews(this);
     }
 
     private void copySelectedText() {
@@ -259,8 +265,9 @@ public class TermuxFloatView extends LinearLayout {
     void updateCopyMode(boolean copyMode) {
         if (mWindowControls == null || mSelectionControls == null) return;
 
-        if (copyMode && mMacroController != null) {
-            mMacroController.hideSettingsPanel();
+        if (copyMode) {
+            hideMacroSettingsPanel();
+            hideVoiceSettingsPanel();
         }
         mWindowControls.setVisibility(copyMode ? View.GONE : View.VISIBLE);
         mSelectionControls.setVisibility(copyMode ? View.VISIBLE : View.GONE);
@@ -270,6 +277,35 @@ public class TermuxFloatView extends LinearLayout {
         if (mMacroController != null) {
             mMacroController.hideSettingsPanel();
         }
+    }
+
+    void hideVoiceSettingsPanel() {
+        if (mVoiceController != null) {
+            mVoiceController.hideSettingsPanel();
+        }
+    }
+
+    void onMinimizedToBubble() {
+        hideMacroSettingsPanel();
+        if (mVoiceController != null) {
+            mVoiceController.onMinimizedChanged(true);
+        }
+    }
+
+    void onRestoredFromBubble() {
+        if (mVoiceController != null) {
+            mVoiceController.onMinimizedChanged(false);
+        }
+    }
+
+    void onVoicePermissionResult(boolean granted) {
+        if (mVoiceController != null) {
+            mVoiceController.onPermissionResult(granted);
+        }
+    }
+
+    public boolean isVoiceActive() {
+        return mVoiceController != null && mVoiceController.isActive();
     }
 
     private void updateDisplaySize() {
@@ -312,6 +348,9 @@ public class TermuxFloatView extends LinearLayout {
 
         if (mTermuxFloatSessionClient != null)
             mTermuxFloatSessionClient.onAttachedToWindow();
+
+        if (mVoiceController != null)
+            mVoiceController.onWindowAttached();
     }
 
     @Override
@@ -320,6 +359,9 @@ public class TermuxFloatView extends LinearLayout {
 
         if (mMacroController != null)
             mMacroController.stop(false);
+
+        if (mVoiceController != null)
+            mVoiceController.stop(false);
 
         if (mTermuxFloatSessionClient != null)
             mTermuxFloatSessionClient.onDetachedFromWindow();
@@ -384,6 +426,13 @@ public class TermuxFloatView extends LinearLayout {
             return false;
         }
 
+        if (didClickInsideVoiceUi(touchX, touchY)) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                changeFocus(true, false);
+            }
+            return false;
+        }
+
         boolean clickedInside = (touchX >= x) && (touchX <= (x + layoutParams.width)) && (touchY >= y) && (touchY <= (y + layoutParams.height));
 
         switch (event.getAction()) {
@@ -435,6 +484,28 @@ public class TermuxFloatView extends LinearLayout {
 
         return (touchX >= panelX && touchX <= panelX + panel.getWidth()) &&
                 (touchY >= panelY && touchY <= panelY + panel.getHeight());
+    }
+
+    private boolean didClickInsideVoiceUi(float touchX, float touchY) {
+        if (mVoiceController == null) {
+            return false;
+        }
+        if (mVoiceController.isLiveBarVisible() && isPointInsideView(mVoiceController.getLiveBar(), touchX, touchY)) {
+            return true;
+        }
+        return mVoiceController.isSettingsPanelVisible()
+                && isPointInsideView(mVoiceController.getSettingsPanel(), touchX, touchY);
+    }
+
+    private boolean isPointInsideView(View view, float touchX, float touchY) {
+        if (view == null || view.getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        view.getLocationOnScreen(voiceUiLocation);
+        int viewX = voiceUiLocation[0];
+        int viewY = voiceUiLocation[1];
+        return (touchX >= viewX && touchX <= viewX + view.getWidth()) &&
+                (touchY >= viewY && touchY <= viewY + view.getHeight());
     }
 
     void showTouchKeyboard() {
@@ -504,6 +575,10 @@ public class TermuxFloatView extends LinearLayout {
         if (mMacroController != null) {
             mMacroController.cleanup();
             mMacroController = null;
+        }
+        if (mVoiceController != null) {
+            mVoiceController.cleanup();
+            mVoiceController = null;
         }
         if (getWindowToken() != null)
             mWindowManager.removeView(this);

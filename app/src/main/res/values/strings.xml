@@ -43,4 +43,31 @@
     <string name="macro_sent_toast">Macro sent: %1$s</string>
     <string name="macro_custom_empty_toast">Enter custom key/text or enable + Enter</string>
     <string name="macro_no_session_toast">No active terminal session</string>
+
+    <string name="voice_pill_idle">Mic</string>
+    <string name="voice_pill_live">Live</string>
+    <string name="voice_pill_on">On</string>
+    <string name="voice_pill_speaking">…</string>
+    <string name="voice_settings_desc">Voice settings</string>
+    <string name="voice_quick_enter_on">↵ ON</string>
+    <string name="voice_quick_enter_off">↵ OFF</string>
+    <string name="voice_always_on_label">Always on</string>
+    <string name="voice_auto_enter_label">Auto Enter</string>
+    <string name="voice_lowercase_label">Lowercase</string>
+    <string name="voice_offline_label">Offline</string>
+    <string name="voice_autostart_label">Auto-start</string>
+    <string name="voice_send_enter">Send ↵</string>
+    <string name="voice_status_starting">Starting mic…</string>
+    <string name="voice_status_listening">Listening…</string>
+    <string name="voice_status_hearing">Hearing speech…</string>
+    <string name="voice_status_retrying">Retrying (%1$s)…</string>
+    <string name="voice_started_always_on_toast">Voice ON (always listening)</string>
+    <string name="voice_started_single_toast">Voice ON (single phrase)</string>
+    <string name="voice_stopped_toast">Voice OFF</string>
+    <string name="voice_no_speech_toast">No speech detected</string>
+    <string name="voice_error_toast">Voice error: %1$s</string>
+    <string name="voice_unavailable_toast">Speech recognition is not available on this device</string>
+    <string name="voice_permission_denied_toast">Microphone permission is required for voice mode</string>
+    <string name="voice_permission_settings_toast">Enable Microphone permission in App Settings for voice mode</string>
+    <string name="notification_voice_prefix">Voice ON • %1$s</string>
 </resources>

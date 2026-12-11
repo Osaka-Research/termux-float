@@ -381,6 +381,7 @@ public class TopBarMacroController {
 
     public void showSettingsPanel() {
         if (mSettingsPanel == null) return;
+        mFloatView.hideVoiceSettingsPanel();
         syncIntervalInputField();
         updateSettingsPanelUi();
         mSettingsPanel.setVisibility(View.VISIBLE);

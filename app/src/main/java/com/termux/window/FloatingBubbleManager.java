@@ -73,7 +73,7 @@ public class FloatingBubbleManager {
 
         TermuxFloatView termuxFloatView = getTermuxFloatView();
         termuxFloatView.updateCopyMode(false);
-        termuxFloatView.hideMacroSettingsPanel();
+        termuxFloatView.onMinimizedToBubble();
         termuxFloatView.setBackgroundResource(R.drawable.round_button_with_outline);
         termuxFloatView.setClipToOutline(true);
         termuxFloatView.hideTouchKeyboard();
@@ -104,6 +104,7 @@ public class FloatingBubbleManager {
 
         ViewGroup topBar = termuxFloatView.findViewById(R.id.top_bar);
         topBar.setVisibility(View.VISIBLE);
+        termuxFloatView.onRestoredFromBubble();
 
         getWindowManager().updateViewLayout(termuxFloatView, layoutParams);
         mIsMinimized = false;
