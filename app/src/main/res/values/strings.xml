@@ -26,4 +26,21 @@
 
     <string name="device_control_service_label">Termux:Float Device Control</string>
     <string name="device_control_service_description">Allows Termux and agy to capture screenshots, read UI elements, and perform taps, swipes, and text input locally on this device.</string>
+
+    <string name="macro_default_label">▶ Enter 10s</string>
+    <string name="macro_settings_desc">Macro settings</string>
+    <string name="macro_every_label">Every</string>
+    <string name="macro_sec_unit">s</string>
+    <string name="macro_key_label">Key</string>
+    <string name="macro_custom_hint">Key or text (e.g. y, q, ls)</string>
+    <string name="macro_append_enter">+ Enter</string>
+    <string name="macro_send_now">Send now</string>
+    <string name="macro_start">Start</string>
+    <string name="macro_stop">Stop</string>
+    <string name="macro_done">Done</string>
+    <string name="macro_started_toast">Macro ON: %1$s every %2$s</string>
+    <string name="macro_stopped_toast">Macro OFF</string>
+    <string name="macro_sent_toast">Macro sent: %1$s</string>
+    <string name="macro_custom_empty_toast">Enter custom key/text or enable + Enter</string>
+    <string name="macro_no_session_toast">No active terminal session</string>
 </resources>

@@ -25,7 +25,33 @@
                 android:layout_height="22dp"
                 android:background="@drawable/ic_minimize_icon"
                 android:layout_marginStart="8dp"
-                android:layout_marginEnd="8dp" />
+                android:layout_marginEnd="6dp" />
+            <TextView
+                android:id="@+id/macro_toggle_button"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:background="@drawable/macro_pill_idle_bg"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxWidth="140dp"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:singleLine="true"
+                android:text="@string/macro_default_label"
+                android:textColor="#ffffffff"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+            <ImageButton
+                android:id="@+id/macro_config_button"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_marginStart="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/macro_settings_desc"
+                android:padding="3dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_macro_settings" />
             <Space
                 android:layout_width="0dp"
                 android:layout_height="0dp"
@@ -90,6 +116,221 @@
         </LinearLayout>
 
     </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/macro_settings_panel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="#ff242424"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="@string/macro_every_label"
+                    android:textColor="#ffcccccc"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/macro_interval_minus"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:background="@drawable/macro_chip_bg"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:text="-"
+                    android:textColor="#ffffffff"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/macro_interval_input"
+                    android:layout_width="46dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/macro_input_bg"
+                    android:gravity="center"
+                    android:imeOptions="actionDone"
+                    android:inputType="numberDecimal"
+                    android:maxLength="6"
+                    android:padding="2dp"
+                    android:singleLine="true"
+                    android:text="10"
+                    android:textColor="#ffffffff"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:text="@string/macro_sec_unit"
+                    android:textColor="#ffcccccc"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/macro_interval_plus"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/macro_chip_bg"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:text="+"
+                    android:textColor="#ffffffff"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/macro_interval_presets"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="@string/macro_key_label"
+                android:textColor="#ffcccccc"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <HorizontalScrollView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/macro_key_chips"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/macro_custom_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/macro_custom_input"
+                android:layout_width="0dp"
+                android:layout_height="26dp"
+                android:layout_weight="1"
+                android:background="@drawable/macro_input_bg"
+                android:hint="@string/macro_custom_hint"
+                android:imeOptions="actionDone"
+                android:inputType="textNoSuggestions"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:singleLine="true"
+                android:textColor="#ffffffff"
+                android:textColorHint="#ff888888"
+                android:textSize="11sp" />
+
+            <CheckBox
+                android:id="@+id/macro_custom_enter_checkbox"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:buttonTint="#ff81c784"
+                android:text="@string/macro_append_enter"
+                android:textColor="#ffffffff"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/macro_send_now_button"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/macro_chip_bg"
+                android:clickable="true"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/macro_send_now"
+                android:textColor="#ffffffff"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/macro_panel_start_stop_button"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:background="@drawable/macro_chip_selected_bg"
+                android:clickable="true"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/macro_start"
+                android:textColor="#ffffffff"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/macro_panel_done_button"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:background="@drawable/macro_chip_bg"
+                android:clickable="true"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="@string/macro_done"
+                android:textColor="#ffffffff"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 
     <com.termux.view.TerminalView
         android:id="@+id/terminal_view"

@@ -73,6 +73,7 @@ public class FloatingBubbleManager {
 
         TermuxFloatView termuxFloatView = getTermuxFloatView();
         termuxFloatView.updateCopyMode(false);
+        termuxFloatView.hideMacroSettingsPanel();
         termuxFloatView.setBackgroundResource(R.drawable.round_button_with_outline);
         termuxFloatView.setClipToOutline(true);
         termuxFloatView.hideTouchKeyboard();

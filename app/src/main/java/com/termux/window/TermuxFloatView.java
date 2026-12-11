@@ -47,6 +47,7 @@ public class TermuxFloatView extends LinearLayout {
     ViewGroup mWindowControls;
     ViewGroup mSelectionControls;
     FloatingBubbleManager mFloatingBubbleManager;
+    TopBarMacroController mMacroController;
 
     /**
      *  The {@link TerminalViewClient} interface implementation to allow for communication between
@@ -83,6 +84,8 @@ public class TermuxFloatView extends LinearLayout {
     final int[] location = new int[2];
 
     final int[] topBarLocation = new int[2];
+
+    final int[] macroSettingsLocation = new int[2];
 
     private final Runnable mTitleBarLongPressRunnable = () -> {
         if (!mIsDraggingTitleBar && !isInLongPressState && mFloatingBubbleManager != null && !mFloatingBubbleManager.isMinimized()) {
@@ -228,6 +231,9 @@ public class TermuxFloatView extends LinearLayout {
 
         Button cancelSelectionButton = findViewById(R.id.cancel_selection_button);
         cancelSelectionButton.setOnClickListener(v -> mTerminalView.stopTextSelectionMode());
+
+        mMacroController = new TopBarMacroController(this);
+        mMacroController.bindViews(this);
     }
 
     private void copySelectedText() {
@@ -253,8 +259,17 @@ public class TermuxFloatView extends LinearLayout {
     void updateCopyMode(boolean copyMode) {
         if (mWindowControls == null || mSelectionControls == null) return;
 
+        if (copyMode && mMacroController != null) {
+            mMacroController.hideSettingsPanel();
+        }
         mWindowControls.setVisibility(copyMode ? View.GONE : View.VISIBLE);
         mSelectionControls.setVisibility(copyMode ? View.VISIBLE : View.GONE);
+    }
+
+    void hideMacroSettingsPanel() {
+        if (mMacroController != null) {
+            mMacroController.hideSettingsPanel();
+        }
     }
 
     private void updateDisplaySize() {
@@ -302,6 +317,9 @@ public class TermuxFloatView extends LinearLayout {
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+
+        if (mMacroController != null)
+            mMacroController.stop(false);
 
         if (mTermuxFloatSessionClient != null)
             mTermuxFloatSessionClient.onDetachedFromWindow();
@@ -359,6 +377,13 @@ public class TermuxFloatView extends LinearLayout {
             return false;
         }
 
+        if (didClickInsideMacroSettings(touchX, touchY)) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                changeFocus(true, false);
+            }
+            return false;
+        }
+
         boolean clickedInside = (touchX >= x) && (touchX <= (x + layoutParams.width)) && (touchY >= y) && (touchY <= (y + layoutParams.height));
 
         switch (event.getAction()) {
@@ -394,6 +419,22 @@ public class TermuxFloatView extends LinearLayout {
 
         return (touchX >= controlsX && touchX <= controlsX + mTopBar.getWidth()) &&
                 (touchY >= controlsY && touchY <= controlsY + mTopBar.getHeight());
+    }
+
+    private boolean didClickInsideMacroSettings(float touchX, float touchY) {
+        if (mMacroController == null || !mMacroController.isSettingsPanelVisible()) {
+            return false;
+        }
+        View panel = mMacroController.getSettingsPanel();
+        if (panel == null) {
+            return false;
+        }
+        panel.getLocationOnScreen(macroSettingsLocation);
+        int panelX = macroSettingsLocation[0];
+        int panelY = macroSettingsLocation[1];
+
+        return (touchX >= panelX && touchX <= panelX + panel.getWidth()) &&
+                (touchY >= panelY && touchY <= panelY + panel.getHeight());
     }
 
     void showTouchKeyboard() {
@@ -460,11 +501,17 @@ public class TermuxFloatView extends LinearLayout {
 
     public void closeFloatingWindow() {
         removeCallbacks(mTitleBarLongPressRunnable);
+        if (mMacroController != null) {
+            mMacroController.cleanup();
+            mMacroController = null;
+        }
         if (getWindowToken() != null)
             mWindowManager.removeView(this);
 
-        mFloatingBubbleManager.cleanup();
-        mFloatingBubbleManager = null;
+        if (mFloatingBubbleManager != null) {
+            mFloatingBubbleManager.cleanup();
+            mFloatingBubbleManager = null;
+        }
     }
 
     private void exit() {
