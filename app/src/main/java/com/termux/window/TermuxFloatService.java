@@ -9,11 +9,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.provider.Settings;
 
 import androidx.annotation.Nullable;
 import android.view.LayoutInflater;
 import android.view.View;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.termux.shared.data.IntentUtils;
 import com.termux.shared.logger.Logger;
@@ -35,6 +42,9 @@ public class TermuxFloatService extends Service {
 
     private static final String LOG_TAG = "TermuxFloatService";
 
+    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
+    private static volatile TermuxFloatService sInstance;
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
@@ -42,6 +52,7 @@ public class TermuxFloatService extends Service {
 
     @Override
     public void onCreate() {
+        sInstance = this;
         runStartForeground();
         TermuxFloatApplication.setLogConfig(this, false);
         Logger.logVerbose(LOG_TAG, "onCreate");
@@ -49,6 +60,7 @@ public class TermuxFloatService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        sInstance = this;
         Logger.logDebug(LOG_TAG, "onStartCommand");
 
         // Run again in case service is already started and onCreate() is not called
@@ -91,6 +103,7 @@ public class TermuxFloatService extends Service {
     public void onDestroy() {
         super.onDestroy();
         Logger.logVerbose(LOG_TAG, "onDestroy");
+        if (sInstance == this) sInstance = null;
 
         if (mFloatingWindow != null)
             mFloatingWindow.closeFloatingWindow();
@@ -166,6 +179,12 @@ public class TermuxFloatService extends Service {
                 PendingIntent.getService(this, 0, exitIntent,
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0));
 
+        // Quick shortcut to Android Accessibility Settings for Device Control
+        Intent accIntent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        builder.addAction(android.R.drawable.ic_menu_manage, res.getString(R.string.notification_action_accessibility),
+                PendingIntent.getActivity(this, 1, accIntent,
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0));
+
         return builder.build();
     }
 
@@ -209,6 +228,76 @@ public class TermuxFloatService extends Service {
         mVisibleWindow = newVisibility;
         mFloatingWindow.setVisibility(newVisibility ? View.VISIBLE : View.GONE);
         ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE)).notify(TermuxConstants.TERMUX_FLOAT_APP_NOTIFICATION_ID, buildNotification());
+    }
+
+    public static boolean isFloatCurrentlyVisible() {
+        TermuxFloatService svc = sInstance;
+        if (svc == null || svc.mFloatingWindow == null) return false;
+        return svc.mVisibleWindow && svc.mFloatingWindow.getVisibility() == View.VISIBLE;
+    }
+
+    public static boolean setFloatVisible(boolean visible) {
+        TermuxFloatService svc = sInstance;
+        if (svc == null || svc.mFloatingWindow == null) return false;
+        sMainHandler.post(() -> {
+            if (svc.mFloatingWindow != null) {
+                svc.setVisible(visible);
+            }
+        });
+        return true;
+    }
+
+    public static void setTemporarilyHiddenSync(boolean hidden, long timeoutMs) {
+        TermuxFloatService svc = sInstance;
+        if (svc == null || svc.mFloatingWindow == null) return;
+        CountDownLatch latch = new CountDownLatch(1);
+        sMainHandler.post(() -> {
+            try {
+                if (svc.mFloatingWindow != null) {
+                    if (hidden) {
+                        svc.mFloatingWindow.setVisibility(View.INVISIBLE);
+                    } else {
+                        svc.mFloatingWindow.setVisibility(svc.mVisibleWindow ? View.VISIBLE : View.GONE);
+                    }
+                }
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    public static boolean doesFloatCoverPoint(float px, float py) {
+        TermuxFloatService svc = sInstance;
+        if (svc == null || svc.mFloatingWindow == null || !svc.mVisibleWindow) return false;
+        AtomicBoolean covers = new AtomicBoolean(false);
+        CountDownLatch latch = new CountDownLatch(1);
+        sMainHandler.post(() -> {
+            try {
+                TermuxFloatView fv = svc.mFloatingWindow;
+                if (fv != null && fv.getVisibility() == View.VISIBLE && fv.isAttachedToWindow()) {
+                    int[] loc = new int[2];
+                    fv.getLocationOnScreen(loc);
+                    int w = fv.getWidth();
+                    int h = fv.getHeight();
+                    if (px >= loc[0] && px <= loc[0] + w && py >= loc[1] && py <= loc[1] + h) {
+                        covers.set(true);
+                    }
+                }
+            } finally {
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await(150, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return covers.get();
     }
 
 

@@ -20,6 +20,10 @@
     <string name="grant_permission">Grant permission</string>
 
     <string name="notification_action_exit">Exit</string>
+    <string name="notification_action_accessibility">Accessibility</string>
     <string name="notification_message_visible">Touch to hide window.</string>
     <string name="notification_message_hidden">Touch to show window.</string>
+
+    <string name="device_control_service_label">Termux:Float Device Control</string>
+    <string name="device_control_service_description">Allows Termux and agy to capture screenshots, read UI elements, and perform taps, swipes, and text input locally on this device.</string>
 </resources>

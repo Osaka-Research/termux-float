@@ -1,0 +1,201 @@
+#!/usr/bin/env bash
+# Zero-dependency CLI client for Termux:Float's built-in DeviceControlAccessibilityService
+# Listens locally on http://127.0.0.1:4790 (override with TERMUX_FLOAT_CTL_URL).
+set -euo pipefail
+
+BASE_URL="${TERMUX_FLOAT_CTL_URL:-http://127.0.0.1:4790}"
+
+json_escape() {
+    local s="$1"
+    s="${s//\\/\\\\}"
+    s="${s//\"/\\\"}"
+    s="${s//$'\n'/\\n}"
+    s="${s//$'\r'/\\r}"
+    s="${s//$'\t'/\\t}"
+    printf '%s' "$s"
+}
+
+usage() {
+    cat <<'EOF'
+Usage: screen-ctl <command> [args...]
+
+Commands:
+  health                               Check service status & screen dimensions
+  screenshot [path] [--full] [--png] [--keep-float]
+                                       Capture clean screenshot (default: $TMPDIR/screen.jpg)
+  ui [--all] [--max N]                 Dump visible Accessibility UI nodes
+  tap <x> <y> [--px] [--ms N]          Tap (default: normalized 0..1000; --px for raw pixels)
+  long-press <x> <y> [ms] [--px]       Long press (default 700ms)
+  swipe <x1> <y1> <x2> <y2> [ms] [--px] Swipe gesture (default 300ms)
+  type <text> [x y] [--append] [--px]  Type text (optionally tap x,y first)
+  home | back | recents | notifications | quick-settings | lock
+                                       Perform Android global navigation action
+  open <package.name>                  Launch installed app by package name
+  float show|hide                      Show or hide the Termux:Float window
+EOF
+}
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+    health)
+        curl -fsS "${BASE_URL}/health"
+        echo
+        ;;
+
+    screenshot|shot)
+        out="${TMPDIR:-/data/data/com.termux/files/usr/tmp}/screen.jpg"
+        max_w="720"
+        fmt="jpg"
+        hide="1"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --full) max_w="0" ;;
+                --png) fmt="png" ;;
+                --keep-float) hide="0" ;;
+                --max-width) shift; max_w="${1:-720}" ;;
+                *) out="$1" ;;
+            esac
+            shift
+        done
+        curl -fsSG "${BASE_URL}/screenshot" \
+            --data-urlencode "save=${out}" \
+            --data-urlencode "maxWidth=${max_w}" \
+            --data-urlencode "format=${fmt}" \
+            --data-urlencode "hideFloat=${hide}"
+        echo
+        ;;
+
+    ui|nodes)
+        all="0"
+        max_n="80"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --all) all="1" ;;
+                --max) shift; max_n="${1:-80}" ;;
+            esac
+            shift
+        done
+        curl -fsSG "${BASE_URL}/ui" \
+            --data-urlencode "maxNodes=${max_n}" \
+            --data-urlencode "all=${all}"
+        echo
+        ;;
+
+    tap|click)
+        x="${1:?x required}"; y="${2:?y required}"; shift 2
+        norm="true"; dur="60"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --px) norm="false" ;;
+                --ms) shift; dur="${1:-60}" ;;
+            esac
+            shift
+        done
+        curl -fsS -X POST "${BASE_URL}/tap" \
+            -H 'Content-Type: application/json' \
+            -d "{\"x\":${x},\"y\":${y},\"normalized\":${norm},\"durationMs\":${dur}}"
+        echo
+        ;;
+
+    long-press|long_press)
+        x="${1:?x required}"; y="${2:?y required}"; shift 2
+        norm="true"; dur="700"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --px) norm="false" ;;
+                --ms) shift; dur="${1:-700}" ;;
+                *) dur="$1" ;;
+            esac
+            shift
+        done
+        curl -fsS -X POST "${BASE_URL}/long_press" \
+            -H 'Content-Type: application/json' \
+            -d "{\"x\":${x},\"y\":${y},\"normalized\":${norm},\"durationMs\":${dur}}"
+        echo
+        ;;
+
+    swipe)
+        x1="${1:?x1 required}"; y1="${2:?y1 required}"
+        x2="${3:?x2 required}"; y2="${4:?y2 required}"; shift 4
+        norm="true"; dur="300"
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --px) norm="false" ;;
+                --ms) shift; dur="${1:-300}" ;;
+                *) dur="$1" ;;
+            esac
+            shift
+        done
+        curl -fsS -X POST "${BASE_URL}/swipe" \
+            -H 'Content-Type: application/json' \
+            -d "{\"x1\":${x1},\"y1\":${y1},\"x2\":${x2},\"y2\":${y2},\"normalized\":${norm},\"durationMs\":${dur}}"
+        echo
+        ;;
+
+    type)
+        text="${1:?text required}"; shift
+        norm="true"; append="false"; tx=""; ty=""
+        while [ $# -gt 0 ]; do
+            case "$1" in
+                --px) norm="false" ;;
+                --append) append="true" ;;
+                *)
+                    if [ -z "$tx" ]; then tx="$1"
+                    elif [ -z "$ty" ]; then ty="$1"
+                    fi
+                    ;;
+            esac
+            shift
+        done
+        escaped="$(json_escape "$text")"
+        if [ -n "$tx" ] && [ -n "$ty" ]; then
+            payload="{\"text\":\"${escaped}\",\"x\":${tx},\"y\":${ty},\"normalized\":${norm},\"append\":${append}}"
+        else
+            payload="{\"text\":\"${escaped}\",\"append\":${append}}"
+        fi
+        curl -fsS -X POST "${BASE_URL}/type" \
+            -H 'Content-Type: application/json' \
+            -d "$payload"
+        echo
+        ;;
+
+    home|back|recents|notifications|quick-settings|quick_settings|lock|lock_screen)
+        action="$cmd"
+        [ "$action" = "lock" ] && action="lock_screen"
+        curl -fsS -X POST "${BASE_URL}/action" \
+            -H 'Content-Type: application/json' \
+            -d "{\"action\":\"${action}\"}"
+        echo
+        ;;
+
+    open|open-app|open_app)
+        pkg="${1:?package name required}"
+        escaped="$(json_escape "$pkg")"
+        curl -fsS -X POST "${BASE_URL}/open_app" \
+            -H 'Content-Type: application/json' \
+            -d "{\"packageName\":\"${escaped}\"}"
+        echo
+        ;;
+
+    float)
+        mode="${1:?show or hide required}"
+        vis="true"
+        [ "$mode" = "hide" ] && vis="false"
+        curl -fsS -X POST "${BASE_URL}/float" \
+            -H 'Content-Type: application/json' \
+            -d "{\"visible\":${vis}}"
+        echo
+        ;;
+
+    help|-h|--help)
+        usage
+        ;;
+
+    *)
+        echo "Unknown command: $cmd" >&2
+        usage >&2
+        exit 1
+        ;;
+esac
